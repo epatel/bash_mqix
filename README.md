@@ -1,5 +1,7 @@
 # MQIX
 
+![MQIX running in cool-retro-term](screenshot.png)
+
 A terminal Qix game written entirely in Bash, faithful to the 1983 VAX original by Rex Croft & Murray Speight (University of Waikato, New Zealand).
 
 Uses authentic VT100 aesthetics: DEC Special Graphics line-drawing characters, ESC #6 double-width lines, and reverse-video filled areas.
@@ -35,6 +37,12 @@ You are the player (`*` diamond). Move along the walls of the playing field and 
 4. Any enclosed area without the Qix inside gets filled and scored
 
 Claim **90%** of the field to advance to the next level. Avoid the bouncing Qix (`*` blinking diamond) - if it touches your trail, you lose a life.
+
+## Note on cool-retro-term
+
+The upstream cool-retro-term has a bug where spaces are not doubled in ESC #6 (DECDWL) double-width mode, causing the playing field to render at half the expected width. A fixed version is available at:
+
+https://github.com/epatel/cool-retro-term/tree/feature/double-width-line-positioning
 
 ## Original Source
 
