@@ -14,6 +14,8 @@ Uses authentic VT100 aesthetics: DEC Special Graphics line-drawing characters, E
 
 ## Running
 
+Resize your terminal to 80x24 before starting:
+
 ```bash
 bash mqix.sh
 ```
