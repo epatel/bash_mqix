@@ -46,6 +46,10 @@ The upstream cool-retro-term has a bug where spaces are not doubled in ESC #6 (D
 
 https://github.com/epatel/cool-retro-term/tree/feature/double-width-line-positioning
 
+## Inspiration
+
+Inspired by this video: https://youtu.be/fmu59-R_PK8
+
 ## Original Source
 
 The `org_src/` directory contains the original 1983 MQIX source code retrieved from the Wayback Machine:
