@@ -9,12 +9,11 @@ Uses authentic VT100 aesthetics: DEC Special Graphics line-drawing characters, E
 ## Requirements
 
 - Bash 3.2+
-- A terminal that supports VT100/DEC graphics (80x24 recommended)
+- A terminal that supports VT100/DEC graphics (minimum 40x12)
+- Adapts to any terminal size - the playing field scales automatically
 - Works great in [cool-retro-term](https://github.com/Swordfish90/cool-retro-term) for the full retro CRT experience
 
 ## Running
-
-Resize your terminal to 80x24 before starting:
 
 ```bash
 bash mqix.sh

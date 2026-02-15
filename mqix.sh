@@ -12,9 +12,12 @@
 # ── Configuration ───────────────────────────────────────────
 GRID_W=40
 GRID_H=22
+TERM_COLS=80
+TERM_ROWS=24
 TARGET_PCT=90
 QIX_INTERVAL=3
-DRAW_SPEED=3
+MIN_W=20
+MIN_H=10
 
 # ── Line-drawing lookup ────────────────────────────────────
 # Connectivity bits: UP=1 LEFT=2 RIGHT=4 DOWN=8
@@ -39,6 +42,18 @@ trail_x=-1; trail_y=-1; trail_ch=' '
 
 # ── Terminal ────────────────────────────────────────────────
 setup_term() {
+    local size
+    size=$(stty size 2>/dev/null) || size="24 80"
+    TERM_ROWS=${size% *}; TERM_COLS=${size#* }
+    # Grid width = half terminal cols (ESC #6 doubles each char)
+    # Grid height = terminal rows minus 2 status lines
+    GRID_W=$((TERM_COLS / 2))
+    GRID_H=$((TERM_ROWS - 2))
+    if ((GRID_W < MIN_W || GRID_H < MIN_H)); then
+        printf 'Terminal too small (%dx%d). Need at least %dx%d.\n' \
+            "$TERM_COLS" "$TERM_ROWS" "$((MIN_W*2))" "$((MIN_H+2))"
+        exit 1
+    fi
     tput smcup 2>/dev/null || true
     printf '\033[?25l'
     stty -echo -icanon min 0 time 1 2>/dev/null
@@ -189,7 +204,10 @@ read_key() {
     local key=""
     IFS= read -rs key 2>/dev/null || true
     [[ -z "$key" ]] && return
-    [[ "$key" == *[qQ]* ]] && { game_over=1; return; }
+    # Only quit on bare q/Q, not inside escape sequences
+    if [[ "$key" != *$'\x1b'* ]] && [[ "$key" == *[qQ]* ]]; then
+        game_over=1; return
+    fi
     # Space bar arms drawing (like original MQIX)
     if [[ "$key" == *" "* ]]; then
         can_create=1
@@ -261,6 +279,9 @@ move_player() {
             entry_dx=$pdx; entry_dy=$pdy
             area_filled=$((area_filled+1))
             px=$nx; py=$ny
+        elif ((is_trail[$ni])); then
+            # Hit own trail — lose life
+            lose_life
         elif is_wall "$target"; then
             # Complete trail (only onto walls, not filled areas)
             set_trail $px $py $entry_dx $entry_dy $pdx $pdy
@@ -459,8 +480,9 @@ lose_life() {
 title_screen() {
     clear
     local cx cy
-    cx=$(( $(tput cols 2>/dev/null || echo 80) / 2 ))
-    cy=$(( $(tput lines 2>/dev/null || echo 24) / 2 - 6 ))
+    cx=$((TERM_COLS / 2))
+    cy=$((TERM_ROWS / 2 - 6))
+    ((cy < 1)) && cy=1
 
     # Draw title in DEC graphics
     printf '\033[%d;%dH\033(0' $((cy)) $((cx-10))
@@ -503,10 +525,10 @@ title_screen() {
 # ── End screen ──────────────────────────────────────────────
 end_screen() {
     local cx cy i
-    cx=$(( $(tput cols 2>/dev/null || echo 80) / 2 ))
-    cy=$(( $(tput lines 2>/dev/null || echo 24) / 2 ))
-    # Reset all lines to normal width
-    for ((i=1; i<=GRID_H; i++)); do
+    cx=$((TERM_COLS / 2))
+    cy=$((TERM_ROWS / 2))
+    # Reset all lines to normal width (including status lines)
+    for ((i=1; i<=GRID_H+2; i++)); do
         printf '\033[%d;1H\033#5\033[K' $i
     done
     printf '\033(B'
@@ -546,15 +568,17 @@ game_loop() {
         if ((game_over)); then break; fi
 
         # Player movement — every frame when creating or have direction
-        if ((creating)); then
-            if ((frame % DRAW_SPEED == 0)); then move_player; fi
-        elif ((pdx!=0 || pdy!=0)); then
+        if ((creating || pdx!=0 || pdy!=0)); then
             move_player
         fi
         if ((game_over)); then break; fi
 
         # Qix
         if ((frame % QIX_INTERVAL == 0)); then move_qix; fi
+        if ((game_over)); then break; fi
+
+        # Catch position swap (both moved through each other)
+        if ((creating && qx==px && qy==py)); then lose_life; fi
         if ((game_over)); then break; fi
 
         # Render
